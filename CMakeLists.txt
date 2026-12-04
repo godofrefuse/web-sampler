@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.22)
 
-# Release version. The window title shows this as v1.1.17. Raise the third
+# Release version. The window title shows this as v1.1.18. Raise the third
 # number on each major change so builds can be told apart. Do not add a fourth
-# component. Windows FILEVERSION is padded to 1,1,17,0. After changing this,
+# component. Windows FILEVERSION is padded to 1,1,18,0. After changing this,
 # delete build/Bug_artefacts/JuceLibraryCode/Bug_resources.rc before building.
 # JUCE rewrites that file only when the app icon changes, so a version bump
 # otherwise leaves the old Windows file version in the exe.
-project(Bug VERSION 1.1.17 LANGUAGES C CXX)
+project(Bug VERSION 1.1.18 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
