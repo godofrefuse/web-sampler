@@ -1,0 +1,46 @@
+name: macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --target Bug
+
+      # Ad-hoc signing. Apple Silicon will not launch a bundle whose signature was broken by
+      # copying resources in, and reports it as "damaged". This is not a Developer ID signature.
+      - name: Sign the app ad hoc
+        run: |
+          set -euo pipefail
+          app=$(find build -name "Web Sampler.app" -type d -print -quit)
+          test -n "$app"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+
+      - name: Pack the app
+        run: |
+          set -euo pipefail
+          app=$(find build -name "Web Sampler.app" -type d -print -quit)
+          test -n "$app"
+          stage="Web Sampler"
+          mkdir -p "$stage"
+          ditto "$app" "$stage/Web Sampler.app"
+          cp "packaging/macos/READ ME FIRST.txt" "$stage/"
+          cp "packaging/macos/Open Web Sampler.command" "$stage/"
+          chmod +x "$stage/Open Web Sampler.command"
+          ditto -c -k --keepParent "$stage" Web-Sampler-macos.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Web-Sampler-macos
+          path: Web-Sampler-macos.zip
+          if-no-files-found: error

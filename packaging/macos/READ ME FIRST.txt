@@ -1,0 +1,43 @@
+Web Sampler for macOS
+=====================
+
+1. Drag "Web Sampler.app" into your Applications folder.
+2. Open it from Applications.
+
+Web Sampler is not signed with an Apple Developer ID yet, so macOS may stop it
+the first time with one of these messages:
+
+  - "Web Sampler" cannot be opened because Apple cannot check it for malicious software.
+  - "Web Sampler" is damaged and can't be opened. You should move it to the Trash.
+  - "Web Sampler" Not Opened.
+
+The app is not damaged. macOS shows these for any app downloaded from the web
+that is not notarized by Apple. Use either fix below.
+
+Fix A: System Settings (no Terminal)
+  1. Try to open Web Sampler once and close the message.
+  2. Open System Settings > Privacy & Security.
+  3. Scroll down to Security. Next to "Web Sampler was blocked", click Open Anyway.
+  4. Confirm with your password, then click Open.
+
+Fix B: Terminal (always works, including the "damaged" message)
+  1. Open Terminal (Applications > Utilities > Terminal).
+  2. Paste this line and press Return:
+
+     xattr -dr com.apple.quarantine "/Applications/Web Sampler.app"
+
+  3. Open Web Sampler again.
+
+If you kept the app somewhere other than Applications, drag the app onto the
+Terminal window after typing  xattr -dr com.apple.quarantine  and a space,
+then press Return.
+
+The "Open Web Sampler.command" file in this folder runs the same Terminal fix
+for you. macOS may block that file too; if it does, use Fix A on it first, or
+paste the Terminal line yourself.
+
+Permissions
+  - Microphone: macOS asks the first time you record from an input. If you said
+    no, turn it on in System Settings > Privacy & Security > Microphone.
+
+More help: https://nokk.cc

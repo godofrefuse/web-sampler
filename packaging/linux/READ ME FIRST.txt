@@ -1,0 +1,12 @@
+Web Sampler for Linux (x86-64)
+
+Run it from this folder:
+    ./"Web Sampler"
+
+With the Clips and Saves folders beside it, Web Sampler keeps your work here.
+
+It needs GTK 3, WebKitGTK 4.1, ALSA, and FreeType, which most desktops already have.
+On Ubuntu or Debian, if it will not start:
+    sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libasound2 libfreetype6 libcurl4
+
+Built on Ubuntu 24.04; it runs on that and newer.

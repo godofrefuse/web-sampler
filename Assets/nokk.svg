@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-8 -8 116 116">
+  <!-- NØKK: the Ø, the app icon, with room around it like other Windows icons. -->
+  <!-- An invisible square: the icon maker crops to what it draws, so this keeps the room around the Ø. -->
+  <rect x="-8" y="-8" width="116" height="116" fill="#000000" fill-opacity="0.01"/>
+  <path fill="#E7E9EA" fill-rule="evenodd" d="M92 50 A42 42 0 1 0 8 50 A42 42 0 1 0 92 50 Z M78 50 A28 28 0 1 1 22 50 A28 28 0 1 1 78 50 Z"/>
+  <path fill="#E7E9EA" d="M76 4 H88 L24 96 H12 Z"/>
+</svg>

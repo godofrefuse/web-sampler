@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="4 4 92 92">
+  <!-- NØKK: the Ø drawn inside the app, in any colour. -->
+  <path fill="currentColor" fill-rule="evenodd" d="M92 50 A42 42 0 1 0 8 50 A42 42 0 1 0 92 50 Z M78 50 A28 28 0 1 1 22 50 A28 28 0 1 1 78 50 Z"/>
+  <path fill="currentColor" d="M76 4 H88 L24 96 H12 Z"/>
+</svg>

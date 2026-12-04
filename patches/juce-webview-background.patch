@@ -1,0 +1,23 @@
+diff --git a/modules/juce_gui_extra/native/juce_WebBrowserComponent_windows.cpp b/modules/juce_gui_extra/native/juce_WebBrowserComponent_windows.cpp
+index 9caca3066..ae889e8bd 100644
+--- a/modules/juce_gui_extra/native/juce_WebBrowserComponent_windows.cpp
++++ b/modules/juce_gui_extra/native/juce_WebBrowserComponent_windows.cpp
+@@ -1185,6 +1185,18 @@ private:
+                 newBounds = (newBounds.toDouble() * peer->getPlatformScaleFactor()).toNearestInt();
+            #endif
+ 
++            // Newly exposed bounds clear to white unless this is set in the same
++            // call as put_Bounds. A fully transparent colour still shows that clear.
++            const auto chosen = preferences.getWinWebView2BackendOptions().getBackgroundColour();
++            const auto bgColour = chosen.isTransparent() ? Colour { 0xff000000 } : chosen;
++
++            ComSmartPtr<ICoreWebView2Controller2> controller2;
++            if (webViewController.QueryInterface (controller2) == S_OK && controller2 != nullptr)
++                controller2->put_DefaultBackgroundColor ({ (BYTE) bgColour.getAlpha(),
++                                                           (BYTE) bgColour.getRed(),
++                                                           (BYTE) bgColour.getGreen(),
++                                                           (BYTE) bgColour.getBlue() });
++
+             webViewController->put_Bounds ({ newBounds.getX(), newBounds.getY(),
+                                              newBounds.getRight(), newBounds.getBottom() });
+         }

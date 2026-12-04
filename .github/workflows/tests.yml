@@ -1,0 +1,30 @@
+name: Tests
+
+# The analysis tests (Note Grabber notes and chords, Sampler root) on every push and pull request.
+# A drop in accuracy below the floors in tests/AnalysisTests.cpp fails the run.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JUCE's Linux packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev libfreetype-dev libfontconfig1-dev libcurl4-openssl-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev
+
+      - name: Build the tests
+        run: |
+          cmake -S tests -B build-tests -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-tests --config Release -j 4
+
+      - name: Run the tests
+        run: ctest --test-dir build-tests -C Release --output-on-failure

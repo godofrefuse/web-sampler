@@ -1,0 +1,7 @@
+build/
+.deps/
+*.user
+dist/
+build-tests/
+build-release/
+
