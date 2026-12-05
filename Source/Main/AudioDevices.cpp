@@ -2,6 +2,11 @@
 
 // MainComponent: Audio drivers, playback and input devices, and recording from them.
 
+#if JUCE_WINDOWS
+ #include <setupapi.h>
+ #include <devguid.h>
+#endif
+
 namespace
 {
 void storeInputDevice (const juce::String& name)
@@ -124,13 +129,70 @@ juce::StringArray connectedEndpointNames()
     return names;
 }
 
-bool driverIsConnected (const juce::String& driver, const juce::StringArray& endpoints)
+// Who made the sound hardware plugged in now, as Windows lists it ("MOTU, Inc", "Realtek", ...).
+juce::StringArray connectedAudioMakers()
+{
+    juce::StringArray makers;
+
+   #if JUCE_WINDOWS
+    const auto devices = SetupDiGetClassDevsW (&GUID_DEVCLASS_MEDIA, nullptr, nullptr, DIGCF_PRESENT);
+
+    if (devices == INVALID_HANDLE_VALUE)
+        return makers;
+
+    SP_DEVINFO_DATA device {};
+    device.cbSize = sizeof (device);
+
+    for (DWORD i = 0; SetupDiEnumDeviceInfo (devices, i, &device); ++i)
+    {
+        wchar_t maker[256] {};
+
+        if (SetupDiGetDeviceRegistryPropertyW (devices, &device, SPDRP_MFG, nullptr, (PBYTE) maker,
+                                               (DWORD) (sizeof (maker) - sizeof (wchar_t)), nullptr))
+            makers.addIfNotAlreadyThere (juce::String (maker).trim());
+    }
+
+    SetupDiDestroyDeviceInfoList (devices);
+   #endif
+
+    return makers;
+}
+
+// The first word of a name, letters and digits only: "MOTU" from "MOTU Gen 5" and from "MOTU, Inc".
+juce::String brandOf (const juce::String& name)
+{
+    return name.trim().upToFirstOccurrenceOf (" ", false, false)
+               .retainCharacters ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
+}
+
+// The hardware an ASIO driver needs is plugged in when a sound device carries the driver's name
+// ("MOTU M Series" in "Out 1-2 (MOTU M Series)").
+bool driverNamesDevice (const juce::String& driver, const juce::StringArray& endpoints)
 {
     if (driver.isEmpty())
         return false;
 
     for (const auto& name : endpoints)
         if (name.containsIgnoreCase (driver))
+            return true;
+
+    return false;
+}
+
+// ... or when the driver is named for a brand whose hardware is plugged in: one driver can serve
+// a range of interfaces under other names ("MOTU Gen 5" runs the OctaLite, made by "MOTU, Inc").
+bool driverIsConnected (const juce::String& driver, const juce::StringArray& endpoints, const juce::StringArray& makers)
+{
+    if (driverNamesDevice (driver, endpoints))
+        return true;
+
+    const auto brand = brandOf (driver);
+
+    if (brand.length() < 3)
+        return false;
+
+    for (const auto& maker : makers)
+        if (brandOf (maker).equalsIgnoreCase (brand))
             return true;
 
     return false;
@@ -248,11 +310,12 @@ void MainComponent::rebuildAsioChoices()
 
     type->scanForDevices();
     const auto endpoints = connectedEndpointNames();
+    const auto makers = connectedAudioMakers();
 
     for (const auto& name : type->getDeviceNames (false))
     {
         // ASIO lists installed drivers, so keep only the ones plugged in. Core Audio lists only present devices.
-        if (name == currentName || (asioActive() && ! driverIsConnected (name, endpoints)))
+        if (name == currentName || (asioActive() && ! driverIsConnected (name, endpoints, makers)))
             continue;
 
         MainComponent::AsioChoice choice;
@@ -275,39 +338,42 @@ void MainComponent::ensureConnectedAsioDevice()
     type->scanForDevices();
     const auto names = type->getDeviceNames (false);
     const auto endpoints = connectedEndpointNames();
+    const auto makers = connectedAudioMakers();
     auto* device = deviceManager.getCurrentAudioDevice();
     const auto current = device != nullptr ? device->getName() : juce::String();
 
-    if (current.isNotEmpty() && driverIsConnected (current, endpoints))
+    if (current.isNotEmpty() && driverIsConnected (current, endpoints, makers))
         return;
 
-    juce::String chosen;
+    // Drivers named for a plugged-in device first, then those named for its brand.
+    juce::StringArray candidates;
 
     for (const auto& name : names)
+        if (name != current && driverNamesDevice (name, endpoints))
+            candidates.add (name);
+
+    for (const auto& name : names)
+        if (name != current && driverIsConnected (name, endpoints, makers))
+            candidates.addIfNotAlreadyThere (name);
+
+    // A brand's driver may be installed for an interface that is not plugged in: try the next one.
+    for (const auto& chosen : candidates)
     {
-        if (driverIsConnected (name, endpoints))
+        juce::AudioDeviceManager::AudioDeviceSetup setup;
+        deviceManager.getAudioDeviceSetup (setup);
+        setup.outputDeviceName = chosen;
+        setup.inputDeviceName.clear();
+        setup.useDefaultInputChannels = false;
+        setup.inputChannels.clear();
+        setup.useDefaultOutputChannels = true;
+        setup.outputChannels.clear();
+
+        if (deviceManager.setAudioDeviceSetup (setup, true).isEmpty() && deviceManager.getCurrentAudioDevice() != nullptr)
         {
-            chosen = name;
-            break;
+            saveAudioDevice();
+            keepVocoderInput();
+            return;
         }
-    }
-
-    if (chosen.isEmpty() || chosen == current)
-        return;
-
-    juce::AudioDeviceManager::AudioDeviceSetup setup;
-    deviceManager.getAudioDeviceSetup (setup);
-    setup.outputDeviceName = chosen;
-    setup.inputDeviceName.clear();
-    setup.useDefaultInputChannels = false;
-    setup.inputChannels.clear();
-    setup.useDefaultOutputChannels = true;
-    setup.outputChannels.clear();
-
-    if (deviceManager.setAudioDeviceSetup (setup, true).isEmpty())
-    {
-        saveAudioDevice();
-        keepVocoderInput();
     }
 }
 

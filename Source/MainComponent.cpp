@@ -3132,7 +3132,9 @@ MainComponent::MainComponent()
     acceptWorkAutosave = true;
     offerCrashRestore();
 
-    if (audioError.isNotEmpty())
+    // An ASIO driver for an interface that is not plugged in fails to open, then ensureConnectedAsioDevice
+    // above moves to one that is: only a failure that is still there is news.
+    if (audioError.isNotEmpty() && deviceManager.getCurrentAudioDevice() == nullptr)
         setStatus ("Audio output: " + audioError);
     else
         setStatus ("Play a sound on the page and it is captured. Record is for a microphone or other input.");

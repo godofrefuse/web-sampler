@@ -206,7 +206,8 @@ public:
     void initialise (const juce::String&) override
     {
         startSessionLog (getApplicationVersion());
-        mainWindow.reset (new MainWindow (getApplicationName() + " " + shortBuildLabel()));
+        // The title bar reads "Nøkk - Web Sampler v1.1.19", like Nøkk's other apps.
+        mainWindow.reset (new MainWindow (appMaker() + " - " + getApplicationName() + " " + shortBuildLabel()));
 
         if (lastSessionClosedBadly)
         {
